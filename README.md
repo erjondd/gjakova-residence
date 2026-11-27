@@ -1,0 +1,225 @@
+# The Gjakova Residence — Interactive 3D Real Estate Platform
+
+Next.js (App Router) · TypeScript · React Three Fiber / three.js / drei · MUI · Supabase · React Hook Form + Zod
+
+Visitors can rotate the building in 3D, isolate a floor, pick an apartment, view its specifications and interior,
+and send a purchase / reservation inquiry. Administrators manage apartments, prices, availability, media,
+the building model and inquiries from a protected dashboard.
+
+> This is an inquiry and reservation-request platform. It does not take payments or transfer property.
+
+---
+
+## Quick start
+
+```bash
+npm install          # also copies the Draco decoder to public/draco
+npm run dev          # http://localhost:3000
+```
+
+Without any configuration the site runs on **sample data** (`src/data/sample-apartments.ts`) and shows a
+clearly labelled **schematic massing** until `public/models/building.glb` exists. Inquiries are saved to
+`.data/inquiries.json` in development when Supabase is not configured.
+
+| Route | What it is |
+| --- | --- |
+| `/` | Landing page: 3D hero, intro + statistics, featured apartments, location, inquiry form |
+| `/building` | Full-screen 3D explorer (floor selector, apartment selector, info panel, inquiry dialog) |
+| `/building?floor=3&apt=f3-b` | Deep link to a floor / apartment |
+| `/building?inspect=1` | Same, plus the **model inspector** listing every object name in the GLB |
+| `/apartments` | Filterable list (status, floor, bedrooms, sort) |
+| `/apartments/[id]` | Apartment page: specs, price, 3D interior, floor plan, gallery, inquiry form |
+| `/contact` | Inquiry form (`?apartment=f3-b` preselects an apartment) |
+| `/admin` | Admin dashboard (Supabase auth) |
+
+---
+
+## 1. The building model
+
+Put the model at **`public/models/building.glb`** (or set `NEXT_PUBLIC_BUILDING_MODEL_URL`, or upload it in
+**Admin → Building model**, which stores it in Supabase Storage).
+
+The model is never modified. In the browser it is cloned, its materials are cloned, and it is scaled so that its
+height equals `buildingConfig.normalizedHeight` with the base centred at the origin.
+
+### Floor isolation — two techniques
+
+All settings live in [`src/config/building.ts`](src/config/building.ts).
+
+1. **Clipping (default, works with any single-mesh GLB).** Floors are vertical *bands* expressed as fractions of the
+   model height. `verticalLayout.bottomOffset` is the part below the first listed floor (ground floor/lobby),
+   `topOffset` the roof/parapet; the floors in between are split evenly. When a floor is selected, everything above
+   it is cut away with a clipping plane and shown as a faint ghost. If storey heights differ, give a floor an explicit
+   `band: { min, max }`.
+2. **Mesh mapping (when the GLB has separately named objects).** Open `/building?inspect=1`, copy object names
+   and map them in Admin → Building model (or `buildingConfig.meshMap`):
+
+   ```json
+   {
+     "apartments": { "f1-a": ["Apt_1A"], "ph01": ["Penthouse_01"] },
+     "floors":     { "1": ["Level_01"], "7": ["Level_07"] }
+   }
+   ```
+
+   Mapped floors are isolated by ghosting objects of the floors above (no clipping). Mapped apartments are tinted by
+   status and become directly clickable.
+
+Apartments **without** a mesh mapping are shown as translucent, clickable **indicative zones**
+(`buildingConfig.zones`, keyed by the apartment's *layout code* — A, B, C, D, PH01, PH02 — as fractions of the
+footprint). **These zones are placeholders: calibrate them against the real floor plans** (or switch to mesh mapping)
+before going live.
+
+### Current model: ES-Home-04
+
+`public/models/building.glb` is a web-optimised copy of `ES-Home-04.glb` (158 MB, 10.3 M triangles →
+3.8 MB with Meshopt compression and simplification; object names kept). It was produced with:
+
+```bash
+npx gltf-transform optimize ES-Home-04.glb public/models/building.glb --compress meshopt   --simplify true --simplify-ratio 0.1 --simplify-error 0.002 --texture-compress false   --instance true --join false --flatten false --palette false
+```
+
+Calibration measured from the model's slabs (Y-up, metres): ground-floor slab 1.6 m, first floor 4.5 m,
+second floor 7.5 m, roof from ~8.9 m; the building core spans x 33.9–50.9 m, z 2.4–14.6 m within a site that also
+contains the pool, terraces and street. These values are in `src/config/building.ts` (`floors[].band`, `footprint`).
+
+**The source file lost its materials on export** — every material is a black `fallback Material`. The viewer gives
+those surfaces a neutral architectural finish by object name (`materialFallback`); re-export with materials
+(and textures) from the modelling tool and the original materials are used automatically.
+
+### Calibration checklist
+
+1. Add the GLB and open `/building?inspect=1`.
+2. Select each floor; adjust `verticalLayout` / per-floor `band` until the cut lands just under the slab above.
+3. Adjust `zones` (or add a mesh mapping) so each apartment marker sits on the right unit.
+4. Optionally tweak `camera.home`.
+
+### Performance
+
+* Compress the model, e.g. `npx @gltf-transform/cli optimize building.glb building.glb --compress draco --texture-compress webp`.
+  Draco and Meshopt are both supported (the Draco decoder is served locally from `/draco/`).
+* Aim for < 30 MB and textures ≤ 2K for mobile.
+* The canvas uses adaptive DPR, a single shadow-casting light and local light-formers (no HDR downloads).
+
+### Walk-through (first-person) mode
+
+In the 3D explorer, the 🚶 **Walk inside** button (right toolbar) puts the camera at eye height (1.6 m) inside the
+selected floor — at the selected apartment if one is chosen, otherwise at the most open indoor spot it can find.
+
+* Desktop: drag to look, **W A S D** / arrow keys to move, **Shift** to run, click the floor to walk there, **Esc** to exit.
+* Touch: drag to look, on-screen arrows to move and turn.
+* Floors and stairs are followed automatically; walls stop you (BVH-accelerated raycasts via `three-mesh-bvh`).
+* Use the ▲▼ buttons in the top bar (or the floor list) to jump between floors.
+
+Walking assumes the GLB is authored in metres (`unitsPerMeter` is derived from the model scale). Code:
+`src/components/3d/WalkControls.tsx`.
+
+### Walk-through extras
+* **Viewpoints (rings on the floor)** are found automatically: each floor is scanned with short raycasts into a
+  wall/floor grid (`src/lib/three/floorScan.ts`); the most open spots, kept 2.6 m apart, become viewpoints.
+  Click a ring (or a spot on the mini-map) to glide there.
+* **Mini-map** (bottom left) is drawn from the same scan: your position, view direction and the viewpoints.
+* **Guided tour** (▶ Tour) glides through all viewpoints of the floor and looks around in each room.
+
+### Performance
+* A light preview model (`public/models/building-preview.glb`, ~1.5 MB, 16 meshes) shows first; the detailed model replaces it.
+* Rendering is on demand in the explorer (no redraws while idle); shadows are rendered once and refreshed only when
+  the light, cut or model changes.
+* `PerformanceMonitor` lowers resolution, shadows and effects on slow devices; phones start on a lighter setting.
+* Collision data (BVH) is built in idle time after loading, so "Walk inside" opens instantly.
+* Other pages prefetch the model in the background (skipped on data-saver / 2G).
+
+### Visuals
+* Ambient occlusion (N8AO) + SMAA on desktop when quality allows.
+* **Sunlight & shadows** (☀ button): real sun position for Gjakova by month and time (`src/lib/three/sun.ts`), with a
+  physical sky. Set `buildingConfig.north.rotationDeg` and `calibrated: true` once the building's orientation is known.
+* Glass rule in `materialFallback` (`glass|glazing|window`) — takes effect when the model has named glass objects.
+
+## Languages
+English and Albanian (`src/i18n/dictionaries.ts`). The choice is stored in the `lang` cookie (switch in the header).
+Apartment names and descriptions come from the database and are shown as entered. The admin area is English.
+
+## Saved apartments & comparison
+Visitors can save apartments (heart icon, stored in the browser) and compare up to four side by side at `/favourites`.
+
+## 2. Apartment interiors
+
+Each apartment has an `interior_model_url` (sample data points to `/models/apartments/apartment-a.glb` etc.).
+If the file exists it is shown in an orbit/zoom/fullscreen viewer; if not, the page says so and the visitor uses the
+floor plan and gallery instead. **No interior models are generated.** Upload interiors per apartment in the admin.
+
+---
+
+## 3. Supabase
+
+1. Create a project at <https://supabase.com>.
+2. In the SQL editor run [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql)
+   (tables, RLS policies, storage buckets), then optionally [`supabase/seed.sql`](supabase/seed.sql) (sample listing).
+3. Copy `.env.example` → `.env.local` and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+4. Create an admin: Authentication → Users → *Add user*, then
+   ```sql
+   insert into public.admin_users (user_id) select id from auth.users where email = 'you@example.com';
+   ```
+5. Restart `npm run dev` and sign in at `/admin/login`.
+
+### Security model
+
+* The app uses **only the anon key**. The service-role key is never needed and must never be given a
+  `NEXT_PUBLIC_` prefix.
+* RLS: apartments and site settings are publicly readable; only admins (`public.is_admin()`) may write.
+  Inquiries can be **inserted** by anyone but only **read/deleted** by admins.
+* Storage buckets `floor-plans`, `gallery`, `models` are public-read, admin-write.
+* `src/proxy.ts` refreshes the session and redirects anonymous visitors away from `/admin`; the admin layout and every
+  server action re-verify admin rights on the server.
+* Inquiries are validated with Zod on client and server, size-limited in the database, protected by a honeypot field
+  and a simple per-IP rate limit.
+
+Status / price changes in the admin are reflected on the public pages immediately (pages render dynamically and
+admin actions revalidate them).
+
+---
+
+## 4. Admin dashboard
+
+* **Overview** – counts by status, value of available stock, latest inquiries.
+* **Apartments** – inline status and price editing, add / edit / delete, uploads for floor plan, interior GLB and
+  gallery images (uploaded directly from the browser to Supabase Storage).
+* **Inquiries** – search, filter by apartment, CSV export, delete.
+* **Building model** – upload/replace the building GLB, edit the mesh mapping.
+
+---
+
+## 5. Configuration reference
+
+| File | Purpose |
+| --- | --- |
+| `src/config/site.ts` | Name, navigation, sales contact (via env), location / map centre |
+| `src/config/building.ts` | Model path, floors, floor bands, zones, mesh mapping, camera, status colours |
+| `src/data/sample-apartments.ts` | Sample listing used without Supabase (illustrative prices and statuses) |
+| `.env.local` | Supabase keys, optional `NEXT_PUBLIC_SALES_EMAIL`, `NEXT_PUBLIC_SALES_PHONE`, `NEXT_PUBLIC_SITE_ADDRESS` |
+
+The map defaults to Gjakova city centre — set the building's exact coordinates in `siteConfig.location`.
+Contact details and the street address are hidden until configured.
+
+## 6. Deployment (Vercel)
+
+1. Push the repository and import it in Vercel.
+2. Add the environment variables from `.env.example`.
+3. Deploy. Large GLB files are better hosted in Supabase Storage (upload in the admin) than committed to git.
+
+## Project structure
+
+```
+src/
+  app/
+    (site)/            public pages: page.tsx, building/, apartments/, apartments/[id]/, contact/
+    admin/             login/, (dashboard)/ (overview, apartments, inquiries, building), actions.ts
+    api/inquiries/     inquiry endpoint
+  components/
+    3d/                BuildingViewer, BuildingModel, FloorSelector, ApartmentSelector, ApartmentViewer,
+                       CameraController, FloorOverlays, SceneEnvironment, ModelInspector, …
+    apartments/ building/ home/ inquiry/ layout/ admin/ ui/ providers/
+  config/  data/  hooks/  lib/ (supabase, three, data, auth, validation)  types/
+  proxy.ts
+public/models/ (building.glb, apartments/)  public/floor-plans/  public/images/
+supabase/migrations/0001_init.sql  supabase/seed.sql
+```
