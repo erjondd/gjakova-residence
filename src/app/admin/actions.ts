@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/admin";
 import { apartmentToRow } from "@/lib/supabase/mappers";
 import { createClient } from "@/lib/supabase/server";
+import { importRowSchema, MAX_IMPORT_ROWS, OPTIONAL_TEXT_COLUMNS } from "@/lib/import/apartmentsCsv";
 import { apartmentSchema, meshMapSchema } from "@/lib/validation/apartment";
 import type { ApartmentStatus } from "@/types";
 
@@ -56,6 +57,36 @@ export async function quickUpdateApartment(id: string, patch: { status?: Apartme
     if (error) return { ok: false, error: error.message };
     refreshPublicPages();
     return { ok: true };
+  } catch (err) {
+    return fail(err);
+  }
+}
+
+/**
+ * Adds or updates apartments from a CSV import (matched by ID). Only the columns in the file are written,
+ * so floor plans, galleries and 3D links already set in the dashboard are kept.
+ */
+export async function importApartments(input: unknown, columns: string[]): Promise<ActionResult> {
+  try {
+    const supabase = await requireAdmin();
+    const parsed = importRowSchema.array().min(1).max(MAX_IMPORT_ROWS).safeParse(input);
+    if (!parsed.success) return { ok: false, error: "Some rows are invalid. Check the file and try again." };
+    const keepText = OPTIONAL_TEXT_COLUMNS.filter((c) => !columns.includes(c));
+    const rows = parsed.data.map((r) => {
+      const row: Record<string, unknown> = { ...r };
+      for (const c of keepText) delete row[c];
+      for (const c of OPTIONAL_TEXT_COLUMNS) if (row[c] === undefined) delete row[c];
+      return row;
+    });
+    const { error } = await supabase.from("apartments").upsert(rows, { onConflict: "id" });
+    if (error) {
+      return {
+        ok: false,
+        error: error.code === "23505" ? "An apartment number in the file already belongs to another apartment ID. Fix the file or the existing apartment." : error.message,
+      };
+    }
+    refreshPublicPages();
+    return { ok: true, message: `Imported ${rows.length} apartment${rows.length === 1 ? "" : "s"}.` };
   } catch (err) {
     return fail(err);
   }

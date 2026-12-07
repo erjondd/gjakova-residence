@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 import { apartmentFiltersSchema } from "./search";
+import { siteConfig } from "@/config/site";
 
 /**
  * The AI step of Banesa AI, the apartment finder: a local Ollama model turns a visitor's words into
@@ -24,7 +25,7 @@ export class AssistantError extends Error {
   }
 }
 
-export const SYSTEM_PROMPT = `You are the apartment finder for The Gjakova Residence, a residential building in Gjakova, Kosovo.
+export const SYSTEM_PROMPT = `You are the apartment finder for ${siteConfig.name}, a residential building in ${siteConfig.location.city}, ${siteConfig.location.country}.
 A visitor describes what they are looking for. Turn the request into search filters and write a short reply.
 
 How to fill the filters:

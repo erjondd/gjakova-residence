@@ -2,6 +2,8 @@
  * UI translations. English is the reference; every key must exist in each language.
  * Apartment names and descriptions come from the database and are not translated here.
  */
+import { client } from "@/clients";
+
 const en = {
   // navigation / layout
   "nav.home": "Home",
@@ -19,7 +21,7 @@ const en = {
   "footer.inquiry": "Send an inquiry",
   "footer.rights": "All rights reserved.",
   "footer.disclaimer": "Visualisations, prices and availability are indicative and subject to change.",
-  "site.tagline": "Contemporary living in the heart of Gjakova",
+  "site.tagline": client.tagline.en,
 
   // statuses / floors / units
   "status.available": "Available",
@@ -67,7 +69,7 @@ const en = {
   "home.noneAvailable": "All residences are currently reserved or sold. Contact us to join the waiting list.",
   "home.layouts": "Layouts from {min} to {max}.",
   "home.location": "Location",
-  "home.locationText": "The residence is located in {city}, in western Kosovo.",
+  "home.locationText": client.location.text.en,
   "home.address": "Address: {address}.",
   "home.addressAsk": "Contact the sales team for the exact address and to arrange a site visit.",
   "home.openMap": "Open in map",
@@ -284,7 +286,7 @@ const sq: Dictionary = {
   "footer.inquiry": "Dërgo një kërkesë",
   "footer.rights": "Të gjitha të drejtat e rezervuara.",
   "footer.disclaimer": "Vizualizimet, çmimet dhe disponueshmëria janë orientuese dhe mund të ndryshojnë.",
-  "site.tagline": "Jetesë bashkëkohore në zemër të Gjakovës",
+  "site.tagline": client.tagline.sq,
 
   "status.available": "E lirë",
   "status.reserved": "E rezervuar",
@@ -330,7 +332,7 @@ const sq: Dictionary = {
   "home.noneAvailable": "Të gjitha banesat janë aktualisht të rezervuara ose të shitura. Na kontaktoni për t'u futur në listën e pritjes.",
   "home.layouts": "Planimetri nga {min} deri në {max}.",
   "home.location": "Lokacioni",
-  "home.locationText": "Rezidenca ndodhet në {city}, në perëndim të Kosovës.",
+  "home.locationText": client.location.text.sq,
   "home.address": "Adresa: {address}.",
   "home.addressAsk": "Kontaktoni ekipin e shitjeve për adresën e saktë dhe për të caktuar një vizitë.",
   "home.openMap": "Hap në hartë",

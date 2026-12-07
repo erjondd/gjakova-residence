@@ -8,6 +8,7 @@ import { useT } from "@/i18n/I18nProvider";
 import type { FloorBand } from "@/lib/three/floorBands";
 import type { BuildingFrame } from "@/lib/three/modelUtils";
 import type { Apartment, ZoneRect } from "@/types";
+import { client } from "@/clients";
 
 export function zoneBox(frame: BuildingFrame, band: FloorBand, rect: ZoneRect) {
   const H = buildingConfig.normalizedHeight;
@@ -112,10 +113,10 @@ export default function FloorOverlays(props: Props) {
               }}
             >
               <boxGeometry args={[frame.width + pad * 2, h * 0.96, frame.depth + pad * 2]} />
-              <meshBasicMaterial color="#c9a77c" transparent opacity={hovered ? 0.28 : 0} depthWrite={false} />
+              <meshBasicMaterial color={client.colors.accentLight} transparent opacity={hovered ? 0.28 : 0} depthWrite={false} />
               {hovered && (
                 <>
-                  <Edges color="#a8835a" />
+                  <Edges color={client.colors.accent} />
                   <Html position={[frame.width / 2 + pad + 0.4, 0, 0]} center={false} zIndexRange={[4, 0]} style={{ pointerEvents: "none" }}>
                     <div className="floor-tip">
                       <strong>{floor(b.level)}</strong>
@@ -135,7 +136,7 @@ export default function FloorOverlays(props: Props) {
         <mesh position={[frame.cx ?? 0, ((selectedBand.min + selectedBand.max) / 2) * H, frame.cz ?? 0]} raycast={() => undefined}>
           <boxGeometry args={[frame.width + pad * 2, (selectedBand.max - selectedBand.min) * H, frame.depth + pad * 2]} />
           <meshBasicMaterial visible={false} />
-          <Edges color="#a8835a" lineWidth={1.5} />
+          <Edges color={client.colors.accent} lineWidth={1.5} />
         </mesh>
       )}
 

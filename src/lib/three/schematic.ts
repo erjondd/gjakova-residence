@@ -5,7 +5,7 @@ import type { FloorBand } from "./floorBands";
 /**
  * A neutral, generic massing (stacked slabs and glazing) used ONLY when building.glb is
  * not available. It is deliberately abstract and labelled "schematic" in the UI — it does
- * not represent the real architecture of The Gjakova Residence.
+ * not represent the real architecture of the building.
  */
 export function createSchematicBuilding(opts: { width: number; depth: number; height: number; bands: FloorBand[] }) {
   const { width: W, depth: D, height: H, bands } = opts;

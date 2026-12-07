@@ -236,21 +236,43 @@ admin actions revalidate them).
 - **Overview** – counts by status, value of available stock, latest inquiries.
 - **Apartments** – inline status and price editing, add / edit / delete, uploads for floor plan, interior GLB and
   gallery images (uploaded directly from the browser to Supabase Storage).
+- **Import CSV** – upload the builder's spreadsheet (Excel → Save As → CSV, comma or semicolon). Required columns:
+  `apartment_number`, `floor`, `area`, `price`; optional `id`, `name`, `unit_type`, `bedrooms`, `bathrooms`, `status`,
+  `description`. Albanian headers and values work too (Kati, Sipërfaqja, Çmimi, "E lirë", "120.000 €"). The dialog
+  previews every row and lists problems by line before anything is saved. Rows with an existing ID are updated, others
+  added; floor plans, galleries and 3D links are kept. Without an `id` column, IDs are made from floor and number (`f1-a1`).
 - **Inquiries** – search, filter by apartment, CSV export, delete.
+- **Email on new inquiries** – set `SMTP_HOST` and `INQUIRY_NOTIFY_TO` (see `.env.example`) and the sales team gets an
+  email for each inquiry, with the apartment, price and status. Replying answers the customer directly. Works with any
+  SMTP provider (Gmail app password, Microsoft 365, the host's mail server); a failed email never blocks the inquiry.
 - **Building model** – upload/replace the building GLB, edit the mesh mapping.
 
 ---
 
-## 5. Configuration reference
+## 5. Clients: one codebase, many buildings
+
+Everything that differs between buildings lives in one file per client in `src/clients/`: name, logo text, homepage
+title, tagline (EN/SQ), location and map coordinates, accent colours, and the 3D model setup (model files, floors,
+footprint, zones, camera). Each deployment picks its client with `NEXT_PUBLIC_CLIENT` (default `gjakova`).
+
+- `gjakova` – The Gjakova Residence.
+- `demo` – a fictional "Demo Residence" in Prishtina with teal colours, for sales demos (reuses the Gjakova model).
+
+New client: copy `src/clients/demo.ts` to `src/clients/<id>.ts`, fill it in, register it in `src/clients/index.ts`,
+then create a Vercel project and a Supabase project for it with `NEXT_PUBLIC_CLIENT=<id>`. Each client has its own
+database, admin accounts and domain. Run locally as another client with `NEXT_PUBLIC_CLIENT=demo npm run dev`.
+
+## 5b. Configuration reference
 
 | File                            | Purpose                                                                                                  |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `src/config/site.ts`            | Name, navigation, sales contact (via env), location / map centre                                         |
-| `src/config/building.ts`        | Model path, floors, floor bands, zones, mesh mapping, camera, status colours                             |
+| `src/clients/<id>.ts`           | Per-building name, texts, location, colours and 3D model setup (selected with `NEXT_PUBLIC_CLIENT`)      |
+| `src/config/site.ts`            | Navigation, currency, sales contact (via env); reads the client file                                     |
+| `src/config/building.ts`        | Model URL overrides via env, status colours; reads the client file                                       |
 | `src/data/sample-apartments.ts` | Sample listing used without Supabase (illustrative prices and statuses)                                  |
 | `.env.local`                    | Supabase keys, optional `NEXT_PUBLIC_SALES_EMAIL`, `NEXT_PUBLIC_SALES_PHONE`, `NEXT_PUBLIC_SITE_ADDRESS` |
 
-The map defaults to Gjakova city centre — set the building's exact coordinates in `siteConfig.location`.
+Set the building's exact map coordinates in the client file (`location.lat` / `location.lng`).
 Contact details and the street address are hidden until configured.
 
 ## 6. Deployment (Vercel)

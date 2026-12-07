@@ -1,4 +1,5 @@
 import type { Apartment, ApartmentStatus } from "@/types";
+import { siteConfig } from "@/config/site";
 
 /**
  * SAMPLE DATA — used whenever Supabase is not configured.
@@ -28,7 +29,7 @@ const floorNames = ["the ground floor", "the first floor", "the second floor"];
 function describe(name: string, area: number, bedrooms: number, bathrooms: number, floor: number) {
   const bed = bedrooms === 1 ? "one bedroom" : `${bedrooms} bedrooms`;
   const bath = bathrooms === 1 ? "one bathroom" : `${bathrooms} bathrooms`;
-  return `${name} on ${floorNames[floor] ?? `floor ${floor}`} of The Gjakova Residence: ${area} m² with ${bed} and ${bath}. Detailed specifications, finishes and the final floor plan are available from the sales team.`;
+  return `${name} on ${floorNames[floor] ?? `floor ${floor}`} of ${siteConfig.name}: ${area} m² with ${bed} and ${bath}. Detailed specifications, finishes and the final floor plan are available from the sales team.`;
 }
 
 /**

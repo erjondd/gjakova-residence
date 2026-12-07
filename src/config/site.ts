@@ -1,9 +1,12 @@
+import { client } from "@/clients";
+
+/** Site-wide settings. Building-specific text and colours come from the client file (src/clients/<id>.ts). */
 export const siteConfig = {
-  name: "The Gjakova Residence",
-  shortName: "Gjakova Residence",
-  tagline: "Contemporary living in the heart of Gjakova",
-  description:
-    "Explore The Gjakova Residence in 3D. Select a floor, choose an apartment, explore its interior and send a purchase inquiry to the sales team.",
+  name: client.brand.name,
+  shortName: client.brand.shortName,
+  brand: client.brand,
+  tagline: client.tagline.en,
+  description: client.description,
   currency: "EUR",
   locale: "en-GB",
   nav: [
@@ -18,13 +21,13 @@ export const siteConfig = {
     phone: process.env.NEXT_PUBLIC_SALES_PHONE || "",
   },
   location: {
-    city: "Gjakova",
-    country: "Kosovo",
+    city: client.location.city,
+    country: client.location.country,
     /** Exact street address — shown only when configured. */
     address: process.env.NEXT_PUBLIC_SITE_ADDRESS || "",
-    /** Map centre. Defaults to Gjakova city centre; replace with the building's exact coordinates. */
-    lat: 42.3803,
-    lng: 20.4308,
+    /** Map centre and sunlight simulation. */
+    lat: client.location.lat,
+    lng: client.location.lng,
   },
 } as const;
 

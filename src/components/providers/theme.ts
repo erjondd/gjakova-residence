@@ -1,6 +1,7 @@
 "use client";
 
 import { createTheme } from "@mui/material/styles";
+import { client } from "@/clients";
 
 export const palette = {
   charcoal: "#1c1c1e",
@@ -10,8 +11,9 @@ export const palette = {
   ivory: "#f6f4f0",
   warmGrey: "#8b857e",
   warmGreyLight: "#e7e3dd",
-  bronze: "#a8835a",
-  bronzeLight: "#c9a77c",
+  /** Accent colours come from the client file. */
+  bronze: client.colors.accent,
+  bronzeLight: client.colors.accentLight,
 };
 
 const display = "var(--font-display), 'Cormorant Garamond', Georgia, serif";

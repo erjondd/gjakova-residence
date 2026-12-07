@@ -152,10 +152,10 @@ export default function HomeExperience({ apartments, settings, dataError, assist
             <Line /> {siteConfig.location.city}, {siteConfig.location.country}
           </Typography>
           <Typography variant="h1" sx={{ fontSize: { xs: 48, sm: 68, md: 92 }, mt: 1.5 }}>
-            The Gjakova
+            {siteConfig.brand.heroTitle[0]}
             <br />
             <Box component="span" sx={{ fontStyle: "italic", color: "secondary.light" }}>
-              Residence
+              {siteConfig.brand.heroTitle[1]}
             </Box>
           </Typography>
           <Typography sx={lead}>{t("home.lead", { tagline: t("site.tagline") })}</Typography>

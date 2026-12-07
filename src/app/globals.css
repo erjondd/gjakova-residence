@@ -14,7 +14,7 @@ body {
 }
 
 ::selection {
-  background: #c9a77c;
+  background: var(--mui-palette-secondary-light, #c9a77c);
   color: #1c1c1e;
 }
 
@@ -40,7 +40,7 @@ body {
   padding: 8px 12px;
   background: rgba(28, 28, 30, 0.9);
   color: #fff;
-  border-left: 2px solid #c9a77c;
+  border-left: 2px solid var(--mui-palette-secondary-light, #c9a77c);
   font: 500 12px/1.3 var(--font-body), system-ui, sans-serif;
   white-space: nowrap;
   transform: translateY(-50%);
@@ -66,8 +66,8 @@ body {
 .apt-tag i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .apt-tag small { font-weight: 500; color: #6b665f; }
 .apt-tag:hover { transform: translateY(-2px); }
-.apt-tag.is-selected { background: #1c1c1e; color: #fff; border-color: #c9a77c; }
-.apt-tag.is-selected small { color: #c9a77c; }
+.apt-tag.is-selected { background: #1c1c1e; color: #fff; border-color: var(--mui-palette-secondary-light, #c9a77c); }
+.apt-tag.is-selected small { color: var(--mui-palette-secondary-light, #c9a77c); }
 
 @keyframes nudge {
   0%, 100% { transform: translateY(0); }

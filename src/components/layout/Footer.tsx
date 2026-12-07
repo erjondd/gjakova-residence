@@ -15,9 +15,9 @@ export default async function Footer() {
       <Container maxWidth="lg">
         <Stack direction={{ xs: "column", md: "row" }} spacing={6} sx={{ justifyContent: "space-between" }}>
           <Box sx={{ maxWidth: 360 }}>
-            <Typography sx={{ fontSize: 10, letterSpacing: "0.38em", fontWeight: 600, color: palette.bronzeLight }}>THE</Typography>
+            {siteConfig.brand.kicker && (<Typography sx={{ fontSize: 10, letterSpacing: "0.38em", fontWeight: 600, color: palette.bronzeLight }}>{siteConfig.brand.kicker}</Typography>)}
             <Typography variant="h4" sx={{ color: "#fff" }}>
-              Gjakova Residence
+              {siteConfig.shortName}
             </Typography>
             <Typography variant="body2" sx={{ mt: 2 }}>
               {t("site.tagline")}. {location.city}, {location.country}.

@@ -10,6 +10,7 @@ import { collectMeshNames, findMeshesByNames, prepareBuilding, type BuildingFram
 import { scheduleBvh } from "@/lib/three/bvh";
 import { createSchematicBuilding } from "@/lib/three/schematic";
 import type { Apartment, MeshMapping } from "@/types";
+import { client } from "@/clients";
 
 export interface BuildingModelProps {
   bands: FloorBand[];
@@ -151,7 +152,7 @@ function BuildingObject({ source, prepareOptions, sourceUrl = null, ...props }: 
       available: make(statusColors.available),
       reserved: make(statusColors.reserved),
       sold: make(statusColors.sold),
-      selected: make("#c9a77c", 0.45),
+      selected: make(client.colors.accentLight, 0.45),
     };
   }, [planes, useFloorMeshes]);
 

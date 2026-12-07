@@ -4,12 +4,13 @@ import ApartmentsBrowser from "@/components/apartments/ApartmentsBrowser";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { getT } from "@/i18n/server";
 import { getApartments } from "@/lib/data/apartments";
+import { siteConfig } from "@/config/site";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Apartments",
-  description: "Browse all apartments and penthouses at The Gjakova Residence with live availability.",
+  description: `Browse all apartments and penthouses at ${siteConfig.name} with live availability.`,
 };
 
 export default async function ApartmentsPage() {

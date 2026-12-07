@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Contact",
-  description: "Send a purchase inquiry or request a viewing at The Gjakova Residence.",
+  description: `Send a purchase inquiry or request a viewing at ${siteConfig.name}.`,
 };
 
 export default async function ContactPage({ searchParams }: { searchParams: Promise<{ apartment?: string }> }) {

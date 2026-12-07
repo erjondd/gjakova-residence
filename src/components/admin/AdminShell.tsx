@@ -13,6 +13,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { signOut } from "@/app/admin/actions";
 import { palette } from "@/components/providers/theme";
+import { siteConfig } from "@/config/site";
 
 const nav = [
   { href: "/admin", label: "Overview", icon: <DashboardIcon fontSize="small" /> },
@@ -30,8 +31,8 @@ export default function AdminShell({ email, children }: { email?: string; childr
   const sidebar = (
     <Stack sx={{ height: "100%", bgcolor: palette.charcoal, color: "#fff", p: 2 }}>
       <Box sx={{ px: 1, py: 1.5 }}>
-        <Typography sx={{ fontSize: 9, letterSpacing: "0.38em", fontWeight: 600, color: palette.bronzeLight }}>THE</Typography>
-        <Typography sx={{ fontFamily: "var(--font-display)", fontSize: 22, lineHeight: 1 }}>Gjakova Residence</Typography>
+        {siteConfig.brand.kicker && (<Typography sx={{ fontSize: 9, letterSpacing: "0.38em", fontWeight: 600, color: palette.bronzeLight }}>{siteConfig.brand.kicker}</Typography>)}
+        <Typography sx={{ fontFamily: "var(--font-display)", fontSize: 22, lineHeight: 1 }}>{siteConfig.shortName}</Typography>
         <Typography variant="caption" sx={{ opacity: 0.5 }}>
           Administration
         </Typography>

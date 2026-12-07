@@ -4,6 +4,7 @@ import { Box, Typography } from "@mui/material";
 import { useEffect, useRef, type RefObject } from "react";
 import type { FloorScan } from "@/lib/three/floorScan";
 import type { WalkPose } from "./WalkControls";
+import { client } from "@/clients";
 
 /**
  * Floor plan mini-map for the walk-through: shows where you stand and which way you look,
@@ -66,7 +67,7 @@ export default function WalkMinimap({ scan, poseRef, onGo, label }: { scan: Floo
         {scan.hotspots.map((h, i) => (
           <Box
             key={i}
-            sx={{ position: "absolute", left: `${((h.x - minX) / w) * 100}%`, top: `${((h.z - minZ) / d) * 100}%`, width: 7, height: 7, borderRadius: "50%", bgcolor: "#c9a77c", border: "1px solid #fff", transform: "translate(-50%, -50%)", pointerEvents: "none" }}
+            sx={{ position: "absolute", left: `${((h.x - minX) / w) * 100}%`, top: `${((h.z - minZ) / d) * 100}%`, width: 7, height: 7, borderRadius: "50%", bgcolor: client.colors.accentLight, border: "1px solid #fff", transform: "translate(-50%, -50%)", pointerEvents: "none" }}
           />
         ))}
         <Box ref={marker} sx={{ position: "absolute", width: 18, height: 18, pointerEvents: "none" }}>

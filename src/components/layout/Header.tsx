@@ -67,9 +67,9 @@ export default function Header() {
       >
         <Link href="/" style={{ color: "inherit", textDecoration: "none" }} aria-label={`${siteConfig.name} home`}>
           <Stack sx={{ lineHeight: 1 }}>
-            <Typography sx={{ fontSize: 10, letterSpacing: "0.38em", fontWeight: 600, color: palette.bronzeLight }}>THE</Typography>
+            {siteConfig.brand.kicker && (<Typography sx={{ fontSize: 10, letterSpacing: "0.38em", fontWeight: 600, color: palette.bronzeLight }}>{siteConfig.brand.kicker}</Typography>)}
             <Typography sx={{ fontFamily: "var(--font-display)", fontSize: { xs: 22, md: 26 }, fontWeight: 500, lineHeight: 1, letterSpacing: "0.02em" }}>
-              Gjakova Residence
+              {siteConfig.shortName}
             </Typography>
           </Stack>
         </Link>

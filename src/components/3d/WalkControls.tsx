@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { ensureBvh } from "@/lib/three/bvh";
 import { scanFloor, type FloorScan } from "@/lib/three/floorScan";
+import { client } from "@/clients";
 
 /** Movement requested by the on-screen pad (touch devices). Values are -1 … 1. */
 export interface WalkPad {
@@ -519,7 +520,7 @@ export default function WalkControls({ root, start, startKey, unitsPerMeter: u, 
           </mesh>
           <mesh raycast={() => undefined} renderOrder={2}>
             <circleGeometry args={[0.22 * u, 48]} />
-            <meshBasicMaterial color="#c9a77c" transparent opacity={0.35} depthWrite={false} toneMapped={false} />
+            <meshBasicMaterial color={client.colors.accentLight} transparent opacity={0.35} depthWrite={false} toneMapped={false} />
           </mesh>
         </group>
       ))}

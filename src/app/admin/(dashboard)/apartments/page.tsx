@@ -1,6 +1,7 @@
 import LinkButton from "@/components/ui/LinkButton";
 import AddIcon from "@mui/icons-material/Add";
 import { Alert, Box, Stack, Typography } from "@mui/material";
+import ApartmentImport from "@/components/admin/ApartmentImport";
 import ApartmentsTable from "@/components/admin/ApartmentsTable";
 import { requireAdmin } from "@/lib/auth/admin";
 import { rowToApartment, type ApartmentRow } from "@/lib/supabase/mappers";
@@ -15,9 +16,12 @@ export default async function AdminApartmentsPage() {
     <Box>
       <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 3 }}>
         <Typography variant="h3">Apartments</Typography>
-        <LinkButton href="/admin/apartments/new" variant="contained" startIcon={<AddIcon />}>
-          Add apartment
-        </LinkButton>
+        <Stack direction="row" spacing={1}>
+          <ApartmentImport existingIds={apartments.map((a) => a.id)} />
+          <LinkButton href="/admin/apartments/new" variant="contained" startIcon={<AddIcon />}>
+            Add apartment
+          </LinkButton>
+        </Stack>
       </Stack>
       {error && (
         <Alert severity="error" sx={{ mb: 2 }}>
