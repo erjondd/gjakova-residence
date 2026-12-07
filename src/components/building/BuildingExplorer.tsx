@@ -11,6 +11,7 @@ import { buildingConfig, statusColors } from "@/config/building";
 import { useT } from "@/i18n/I18nProvider";
 import type { Apartment, BuildingSettings } from "@/types";
 import ApartmentInfoPanel from "./ApartmentInfoPanel";
+import AssistantPanel from "./AssistantPanel";
 
 interface Props {
   apartments: Apartment[];
@@ -190,6 +191,10 @@ export default function BuildingExplorer({ apartments, settings, initialFloor, i
             </Stack>
           ))}
         </Stack>
+
+        {mounted && !dataError && apartments.length > 0 && (
+          <AssistantPanel apartments={apartments} selectedId={selectedId} onSelectApartment={selectApartment} onSelectFloor={selectFloor} glass={glass} />
+        )}
 
         {dataError && (
           <Box sx={{ position: "absolute", top: { xs: 120, md: 140 }, left: "50%", transform: "translateX(-50%)", zIndex: 5, ...glass, px: 2, py: 1, fontSize: 13 }}>{dataError}</Box>

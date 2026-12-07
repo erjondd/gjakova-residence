@@ -73,11 +73,25 @@ before going live.
 
 ### Current model: ES-Home-04
 
-`public/models/building.glb` is a web-optimised copy of `ES-Home-04.glb` (158 MB, 10.3 M triangles →
-3.8 MB with Meshopt compression and simplification; object names kept). It was produced with:
+Three web versions of `ES-Home-04.glb` (158 MB, 10.3 M triangles) are served, each replacing the previous one
+once it has loaded:
+
+| File | Size | Use | Tolerance |
+| --- | --- | --- | --- |
+| `building-preview.glb` | 1.5 MB | shown instantly | coarse, merged |
+| `building.glb` | 5.3 MB | standard, phones and tablets | 0.06 % of object size |
+| `building-hd.glb` | 12.5 MB | desktops with good performance, loaded in the background | 0.01 % (near-lossless) |
+
+The HD step is skipped on touch devices, on the scroll story and whenever the adaptive quality drops.
+Most of the original size is extremely dense furniture (one outdoor chair alone has 536k vertices), not architecture.
 
 ```bash
-npx gltf-transform optimize ES-Home-04.glb public/models/building.glb --compress meshopt   --simplify true --simplify-ratio 0.1 --simplify-error 0.002 --texture-compress false   --instance true --join false --flatten false --palette false
+# standard
+npx gltf-transform optimize ES-Home-04.glb public/models/building.glb --compress meshopt   --simplify true --simplify-ratio 0.12 --simplify-error 0.0006 --texture-compress false   --instance true --join false --flatten false --palette false
+# HD
+npx gltf-transform optimize ES-Home-04.glb public/models/building-hd.glb --compress meshopt   --simplify true --simplify-ratio 0.5 --simplify-error 0.0001 --texture-compress false   --instance true --join false --flatten false --palette false
+# preview
+npx gltf-transform optimize ES-Home-04.glb public/models/building-preview.glb --compress meshopt   --simplify true --simplify-ratio 0.004 --simplify-error 0.03 --texture-compress false   --instance true --join true --flatten true --palette false
 ```
 
 Calibration measured from the model's slabs (Y-up, metres): ground-floor slab 1.6 m, first floor 4.5 m,
@@ -147,6 +161,38 @@ Apartment names and descriptions come from the database and are shown as entered
 ## Saved apartments & comparison
 
 Visitors can save apartments (heart icon, stored in the browser) and compare up to four side by side at `/favourites`.
+
+## AI apartment finder
+
+In the 3D explorer, **Ask AI** lets visitors describe what they want in their own words (English or Albanian),
+for example "2 bedrooms under €120,000 on a high floor".
+
+How it works:
+
+1. `POST /api/assistant` sends the message to the AI with structured output: a local **Ollama** model, or
+   **Claude** (`claude-opus-5-5`, low effort). The AI returns only **search filters** (bedrooms, price, area, floors,
+   status, sort) and a one-sentence reply, validated against a Zod schema (`src/lib/assistant/providers.ts`).
+2. The server runs the search on the real apartment data (`src/lib/assistant/search.ts`), so the AI can never invent
+   apartments, prices or availability.
+3. The panel shows the filters as chips. Visitors **review and correct** them by removing any chip; results update
+   instantly in the browser without another AI call. Follow-up messages ("cheaper", "also the ground floor") refine the
+   current filters.
+4. Clicking a result selects the apartment in 3D. If all results are on one floor, that floor is selected automatically.
+
+Setup — pick one provider in `.env.local`:
+
+- **Ollama (local, free):** install Ollama, run `ollama pull qwen3:8b`, then set `OLLAMA_URL=http://localhost:11434`
+  (and optionally `OLLAMA_MODEL`, default `qwen3:8b`). Works only where the server can reach Ollama, so not on Vercel
+  unless you host Ollama yourself. Small models (2–4B) misread more requests, especially in Albanian.
+- **Claude (cloud):** leave `OLLAMA_URL` unset and add `ANTHROPIC_API_KEY` (also in the Vercel project).
+
+Testing: with the dev server running, `npm run eval:assistant` sends 12 real requests (English, Albanian and
+follow-ups) and checks the filters the model returns. With `qwen3:8b` on an RTX 3060 Ti: 12/12, about 2 s each.
+Run it after changing the prompt in `src/lib/assistant/providers.ts` or switching models.
+
+If `OLLAMA_URL` is set, Ollama is used. Without a working provider, the panel shows a friendly "not available"
+message and the rest of the site works as before. The route has per-IP rate limiting and limits messages to
+500 characters.
 
 ## 2. Apartment interiors
 
