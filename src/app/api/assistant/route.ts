@@ -1,12 +1,12 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
-import { AssistantError, extractFilters } from "@/lib/assistant/providers";
+import { AssistantError, assistantEnabled, extractFilters } from "@/lib/assistant/ollama";
 import { apartmentFiltersSchema, normalizeFilters, searchApartments } from "@/lib/assistant/search";
 import { getApartments } from "@/lib/data/apartments";
 
 /**
  * AI apartment finder.
- * The AI (Ollama locally, or Claude) only translates the visitor's words into structured search filters
+ * The AI (a local Ollama model) only translates the visitor's words into structured search filters
  * plus a short reply. The search itself runs here on the real apartment data, so results can never be
  * invented, and the visitor can review and remove each filter in the UI.
  */
@@ -31,6 +31,9 @@ function rateLimited(ip: string) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!assistantEnabled()) {
+    return NextResponse.json({ error: "The AI assistant is not available on this site." }, { status: 404 });
+  }
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
   if (rateLimited(ip)) {
     return NextResponse.json({ error: "Too many searches from this connection. Please try again in a few minutes." }, { status: 429 });

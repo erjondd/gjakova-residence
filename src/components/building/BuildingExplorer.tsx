@@ -20,6 +20,8 @@ interface Props {
   initialApartmentId: string | null;
   inspect: boolean;
   dataError?: string;
+  /** Show the "Ask AI" finder (only when a local model is configured on the server). */
+  assistantEnabled?: boolean;
   /**
    * Homepage mode: while `active` is false the camera follows the scroll story and no UI is shown;
    * when the visitor presses "Select your apartment" the same scene becomes the explorer in place.
@@ -43,7 +45,7 @@ const glass = {
   boxShadow: "0 20px 60px rgba(0,0,0,0.25)",
 };
 
-export default function BuildingExplorer({ apartments, settings, initialFloor, initialApartmentId, inspect, dataError, immersive }: Props) {
+export default function BuildingExplorer({ apartments, settings, initialFloor, initialApartmentId, inspect, dataError, assistantEnabled, immersive }: Props) {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up("md"), { noSsr: true });
   const initialApt = apartments.find((a) => a.id === initialApartmentId) ?? null;
@@ -192,7 +194,7 @@ export default function BuildingExplorer({ apartments, settings, initialFloor, i
           ))}
         </Stack>
 
-        {mounted && !dataError && apartments.length > 0 && (
+        {assistantEnabled && mounted && !dataError && apartments.length > 0 && (
           <AssistantPanel apartments={apartments} selectedId={selectedId} onSelectApartment={selectApartment} onSelectFloor={selectFloor} glass={glass} />
         )}
 

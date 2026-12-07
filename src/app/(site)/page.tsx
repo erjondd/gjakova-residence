@@ -7,6 +7,7 @@ import InquiryForm from "@/components/inquiry/InquiryForm";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { formatArea, siteConfig } from "@/config/site";
 import { getT } from "@/i18n/server";
+import { assistantEnabled } from "@/lib/assistant/ollama";
 import { getApartments, getBuildingSettings } from "@/lib/data/apartments";
 import type { Apartment } from "@/types";
 
@@ -35,7 +36,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <HomeExperience apartments={apartments} settings={settings} dataError={error} />
+      <HomeExperience apartments={apartments} settings={settings} dataError={error} assistantEnabled={assistantEnabled()} />
 
       {/* Content below the story covers the fixed 3D layer */}
       <Box sx={{ position: "relative", zIndex: 1, bgcolor: "background.default" }}>

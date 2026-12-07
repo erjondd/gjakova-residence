@@ -1,16 +1,11 @@
 import "server-only";
 
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { apartmentFiltersSchema } from "./search";
 
 /**
- * The AI step of the apartment finder: turn a visitor's words into search filters plus a short reply.
- *
- * Two providers:
- *  - Ollama (local, free) when OLLAMA_URL is set, e.g. http://localhost:11434
- *  - Claude (cloud) otherwise, using ANTHROPIC_API_KEY or an `ant auth login` profile
+ * The AI step of Banesa AI, the apartment finder: a local Ollama model turns a visitor's words into
+ * search filters plus a short reply. Enabled only when OLLAMA_URL is set, e.g. http://localhost:11434
  */
 
 export const assistantOutputSchema = z.object({
@@ -74,50 +69,8 @@ How to write the reply:
 const NOT_AVAILABLE = "The AI assistant is not available right now. Please use the floor list instead.";
 const NOT_UNDERSTOOD = "Sorry, I could not understand that. Try something like “2 bedrooms under €120,000”.";
 
-export const activeProvider = (): "ollama" | "claude" => (process.env.OLLAMA_URL ? "ollama" : "claude");
-
-export function extractFilters(userContent: string): Promise<AssistantOutput> {
-  return activeProvider() === "ollama" ? extractWithOllama(userContent) : extractWithClaude(userContent);
-}
-
-// ---------------------------------------------------------------- Claude
-
-async function extractWithClaude(userContent: string): Promise<AssistantOutput> {
-  let response;
-  try {
-    const client = new Anthropic();
-    response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      // Simple extraction: low effort keeps it fast and cheap.
-      output_config: { effort: "low", format: betaZodOutputFormat(assistantOutputSchema) },
-      // If the model declines, the API retries on a fallback model in the same call.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userContent }],
-    });
-  } catch (err) {
-    if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
-      console.error("[assistant] Claude credentials missing or invalid:", err.message);
-      throw new AssistantError(503, "The AI assistant is not configured yet. Please use the floor list instead.");
-    }
-    if (err instanceof Anthropic.RateLimitError) {
-      throw new AssistantError(503, "The assistant is busy right now. Please try again in a moment.");
-    }
-    if (err instanceof Anthropic.APIError) {
-      console.error(`[assistant] Claude API error ${err.status}:`, err.message);
-      throw new AssistantError(502, "The assistant could not answer right now. Please try again.");
-    }
-    // Includes a missing API key, which the SDK reports before sending the request.
-    console.error("[assistant] Claude request failed:", err);
-    throw new AssistantError(503, NOT_AVAILABLE);
-  }
-  if (response.stop_reason === "refusal" || !response.parsed_output) throw new AssistantError(422, NOT_UNDERSTOOD);
-  return response.parsed_output;
-}
-
-// ---------------------------------------------------------------- Ollama
+/** True when a local model is configured; otherwise the "Ask AI" button is hidden. */
+export const assistantEnabled = () => Boolean(process.env.OLLAMA_URL);
 
 const outputJsonSchema = z.toJSONSchema(assistantOutputSchema);
 
@@ -132,7 +85,7 @@ async function ollamaChat(body: Record<string, unknown>) {
   });
 }
 
-async function extractWithOllama(userContent: string): Promise<AssistantOutput> {
+export async function extractFilters(userContent: string): Promise<AssistantOutput> {
   const body: Record<string, unknown> = {
     model: process.env.OLLAMA_MODEL || "qwen3:8b",
     stream: false,

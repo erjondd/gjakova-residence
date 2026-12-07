@@ -162,16 +162,17 @@ Apartment names and descriptions come from the database and are shown as entered
 
 Visitors can save apartments (heart icon, stored in the browser) and compare up to four side by side at `/favourites`.
 
-## AI apartment finder
+## Banesa AI: AI apartment finder
 
 In the 3D explorer, **Ask AI** lets visitors describe what they want in their own words (English or Albanian),
-for example "2 bedrooms under €120,000 on a high floor".
+for example "2 bedrooms under €120,000 on a high floor". It runs entirely on a **local model** through
+[Ollama](https://ollama.com): no cloud AI, no API costs, and visitor messages never leave the server.
 
 How it works:
 
-1. `POST /api/assistant` sends the message to the AI with structured output: a local **Ollama** model, or
-   **Claude** (`claude-opus-5-5`, low effort). The AI returns only **search filters** (bedrooms, price, area, floors,
-   status, sort) and a one-sentence reply, validated against a Zod schema (`src/lib/assistant/providers.ts`).
+1. `POST /api/assistant` sends the message to the local model with a JSON schema (structured output). The model
+   returns only **search filters** (bedrooms, price, area, floors, status, sort) and a one-sentence reply,
+   validated with Zod (`src/lib/assistant/ollama.ts`).
 2. The server runs the search on the real apartment data (`src/lib/assistant/search.ts`), so the AI can never invent
    apartments, prices or availability.
 3. The panel shows the filters as chips. Visitors **review and correct** them by removing any chip; results update
@@ -179,20 +180,19 @@ How it works:
    current filters.
 4. Clicking a result selects the apartment in 3D. If all results are on one floor, that floor is selected automatically.
 
-Setup — pick one provider in `.env.local`:
+Setup:
 
-- **Ollama (local, free):** install Ollama, run `ollama pull qwen3:8b`, then set `OLLAMA_URL=http://localhost:11434`
-  (and optionally `OLLAMA_MODEL`, default `qwen3:8b`). Works only where the server can reach Ollama, so not on Vercel
-  unless you host Ollama yourself. Small models (2–4B) misread more requests, especially in Albanian.
-- **Claude (cloud):** leave `OLLAMA_URL` unset and add `ANTHROPIC_API_KEY` (also in the Vercel project).
+1. Install Ollama and run `ollama pull qwen3:8b`.
+2. In `.env.local` set `OLLAMA_URL=http://localhost:11434` (optionally `OLLAMA_MODEL`, default `qwen3:8b`).
+
+Without `OLLAMA_URL` (for example on Vercel) the **Ask AI** button is hidden and the rest of the site works as before.
+Small models (2–4B) misread more requests, especially in Albanian.
 
 Testing: with the dev server running, `npm run eval:assistant` sends 12 real requests (English, Albanian and
 follow-ups) and checks the filters the model returns. With `qwen3:8b` on an RTX 3060 Ti: 12/12, about 2 s each.
-Run it after changing the prompt in `src/lib/assistant/providers.ts` or switching models.
+Run it after changing the prompt in `src/lib/assistant/ollama.ts` or switching models.
 
-If `OLLAMA_URL` is set, Ollama is used. Without a working provider, the panel shows a friendly "not available"
-message and the rest of the site works as before. The route has per-IP rate limiting and limits messages to
-500 characters.
+The route has per-IP rate limiting and limits messages to 500 characters.
 
 ## 2. Apartment interiors
 

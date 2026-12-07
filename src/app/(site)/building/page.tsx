@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import BuildingExplorer from "@/components/building/BuildingExplorer";
+import { assistantEnabled } from "@/lib/assistant/ollama";
 import { getApartments, getBuildingSettings } from "@/lib/data/apartments";
 
 export const dynamic = "force-dynamic";
@@ -24,6 +25,7 @@ export default async function BuildingPage({ searchParams }: { searchParams: Pro
       initialApartmentId={apt ?? null}
       inspect={inspect}
       dataError={error}
+      assistantEnabled={assistantEnabled()}
     />
   );
 }

@@ -17,6 +17,7 @@ interface Props {
   apartments: Apartment[];
   settings: BuildingSettings;
   dataError?: string;
+  assistantEnabled?: boolean;
 }
 
 /** Scroll position (in viewport heights) where the floor "scan" starts and the cut-away floor appears. */
@@ -29,7 +30,7 @@ const CUT_FROM = 2.6;
  * through a sequence of shots; "Select your apartment in 3D" turns the same scene into the
  * interactive explorer in place (no page change).
  */
-export default function HomeExperience({ apartments, settings, dataError }: Props) {
+export default function HomeExperience({ apartments, settings, dataError, assistantEnabled }: Props) {
   const progress = useRef(0);
   const { t, status: statusText } = useT();
   const storyRef = useRef<HTMLDivElement>(null);
@@ -119,6 +120,7 @@ export default function HomeExperience({ apartments, settings, dataError }: Prop
           initialApartmentId={null}
           inspect={false}
           dataError={active ? dataError : undefined}
+          assistantEnabled={assistantEnabled}
           immersive={{ active, onExit: exit, progress, storyFloor: cut || active ? featureFloor : null, highlightFloor, paused: paused && !active }}
         />
       </Box>

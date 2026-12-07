@@ -1,4 +1,4 @@
-// Checks the AI apartment finder against real model output (Ollama or Claude). Start the dev server first.
+// Checks the AI apartment finder against real model output (local Ollama model). Start the dev server first.
 // Usage: npm run eval:assistant  (or: node scripts/eval-assistant.mjs http://localhost:3000)
 const base = process.argv[2] || "http://localhost:3000";
 const F = (o = {}) => ({ minBedrooms: null, maxBedrooms: null, minBathrooms: null, minArea: null, maxArea: null, minPrice: null, maxPrice: null, floors: null, statuses: null, sort: null, ...o });
