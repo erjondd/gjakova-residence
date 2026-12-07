@@ -18,7 +18,7 @@ export interface BuildingModelProps {
   selectedApartmentId: string | null;
   meshMap: MeshMapping;
   interactive: boolean;
-  onReady: (info: { frame: BuildingFrame; meshNames: string[]; mappedApartmentIds: string[]; apartmentCenters: Record<string, [number, number, number]>; object: THREE.Object3D }) => void;
+  onReady: (info: { frame: BuildingFrame; meshNames: string[]; mappedApartmentIds: string[]; apartmentCenters: Record<string, [number, number, number]>; object: THREE.Object3D; sourceUrl: string | null }) => void;
   /** Walk-through mode: no section cut, so ceilings and upper floors stay in place. */
   walking?: boolean;
   onSelectApartment?: (id: string) => void;
@@ -26,7 +26,7 @@ export interface BuildingModelProps {
 
 const NO_CLIP = 1e5;
 
-function BuildingObject({ source, prepareOptions, ...props }: BuildingModelProps & { source: THREE.Object3D; prepareOptions?: PrepareOptions }) {
+function BuildingObject({ source, prepareOptions, sourceUrl = null, ...props }: BuildingModelProps & { source: THREE.Object3D; prepareOptions?: PrepareOptions; sourceUrl?: string | null }) {
   const { bands, floorApartments, selectedApartmentId, meshMap, interactive, onReady, onSelectApartment, walking } = props;
   const selectedFloor = walking ? null : props.selectedFloor;
   const H = buildingConfig.normalizedHeight;
@@ -117,8 +117,9 @@ function BuildingObject({ source, prepareOptions, ...props }: BuildingModelProps
       mappedApartmentIds: [...apartmentMeshes.keys()],
       apartmentCenters: centers,
       object: prepared.object,
+      sourceUrl,
     });
-  }, [prepared, apartmentMeshes, onReady]);
+  }, [prepared, apartmentMeshes, onReady, sourceUrl]);
 
   // Floor isolation via mapped floor meshes (visibility / ghosting, non-destructive)
   useEffect(() => {
@@ -232,7 +233,7 @@ function BuildingObject({ source, prepareOptions, ...props }: BuildingModelProps
 /** The real building, loaded from a GLB file (Draco / Meshopt compressed files supported). */
 export function GLBBuilding({ url, ...props }: BuildingModelProps & { url: string }) {
   const gltf = useGLTF(url, buildingConfig.dracoDecoderPath);
-  return <BuildingObject source={gltf.scene} prepareOptions={GLB_OPTIONS} {...props} />;
+  return <BuildingObject source={gltf.scene} prepareOptions={GLB_OPTIONS} sourceUrl={url} {...props} />;
 }
 
 const GLB_OPTIONS: PrepareOptions = { footprint: buildingConfig.footprint, materialFallback: buildingConfig.materialFallback };

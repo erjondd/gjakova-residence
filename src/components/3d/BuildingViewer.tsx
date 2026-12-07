@@ -164,6 +164,7 @@ interface ModelInfo {
   mappedApartmentIds: string[];
   apartmentCenters: Record<string, [number, number, number]>;
   object: THREE.Object3D;
+  sourceUrl: string | null;
 }
 
 const tmp = new THREE.Vector3();
@@ -229,12 +230,13 @@ function Scene(
     onWalkScan: (scan: FloorScan | null) => void;
     onTourChange: (touring: boolean) => void;
     previewUrl: string | null;
+    hdUrl: string | null;
     quality: Quality;
     effects: boolean;
     sun: ReturnType<typeof sunLight>;
   },
 ) {
-  const { useModel, modelUrl, onModelError, info, hoveredFloor, setHoveredFloor, onSelectFloor, resetCounter, mode, dark, floorStats, story, walk, walkPad, walkFloorApartments, walkApi, walkPose, onWalkScan, onTourChange, previewUrl, quality, effects, sun, ...modelProps } = props;
+  const { useModel, modelUrl, onModelError, info, hoveredFloor, setHoveredFloor, onSelectFloor, resetCounter, mode, dark, floorStats, story, walk, walkPad, walkFloorApartments, walkApi, walkPose, onWalkScan, onTourChange, previewUrl, hdUrl, quality, effects, sun, ...modelProps } = props;
   const gl = useThree((s) => s.gl);
   const invalidate = useThree((s) => s.invalidate);
   const sunKey = sun ? sun.dir.map((v) => v.toFixed(3)).join(",") : "studio";
@@ -303,7 +305,10 @@ function Scene(
           {useModel ? (
             // A light preview model appears first; the detailed model replaces it when it has loaded.
             <Suspense fallback={previewUrl ? <GLBBuilding url={previewUrl} {...modelProps} walking={!!walk} /> : null}>
-              <GLBBuilding url={modelUrl} {...modelProps} walking={!!walk} />
+              {/* Detail steps: preview → standard → HD (desktop). Each level stays on screen until the next has loaded. */}
+              <Suspense fallback={<GLBBuilding url={modelUrl} {...modelProps} walking={!!walk} />}>
+                <GLBBuilding url={hdUrl ?? modelUrl} {...modelProps} walking={!!walk} />
+              </Suspense>
             </Suspense>
           ) : (
             <SchematicBuilding {...modelProps} walking={!!walk} />
@@ -396,6 +401,8 @@ export default function BuildingViewer({
   const sun = useMemo(() => sunLight(sunSettings), [sunSettings]);
   const previewUrl = settings.modelUrl === buildingConfig.modelUrl ? buildingConfig.previewModelUrl : null;
   const previewAvailability = useModelAvailability(previewUrl);
+  const hdCandidate = settings.modelUrl === buildingConfig.modelUrl ? buildingConfig.hdModelUrl : null;
+  const hdAvailability = useModelAvailability(hdCandidate);
 
   // Phones / tablets start on a lighter setting; PerformanceMonitor adapts from there.
   useEffect(() => {
@@ -429,6 +436,7 @@ export default function BuildingViewer({
   onModelStateRef.current = onModelState;
 
   const handleReady = useCallback((i: ModelInfo) => {
+    if (process.env.NODE_ENV !== "production") console.debug("[3D] showing", i.sourceUrl ?? "schematic");
     setInfo(i);
   }, []);
   const handleModelError = useCallback((e: Error) => {
@@ -446,6 +454,16 @@ export default function BuildingViewer({
   // Render continuously only while something animates by itself; otherwise only when something changes.
   const frameloop = paused ? "never" : story || walk || mode === "showcase" ? "always" : "demand";
   const effects = quality === "high" && !touch && mode === "explore" && !story;
+  // HD geometry: desktop only, after the standard model is on screen, and only while performance stays high.
+  const standardShown = !!info && (info.sourceUrl === settings.modelUrl || info.sourceUrl === hdCandidate);
+  const [hdUnlocked, setHdUnlocked] = useState(false);
+  useEffect(() => {
+    if (standardShown && !hdUnlocked) {
+      const id = window.setTimeout(() => setHdUnlocked(true), 1200);
+      return () => window.clearTimeout(id);
+    }
+  }, [standardShown, hdUnlocked]);
+  const hdUrl = hdUnlocked && !touch && !story && mode === "explore" && quality === "high" && hdAvailability === "available" && useModel ? hdCandidate : null;
 
   const startWalk = () => {
     const floor = selectedFloor ?? bands[0]?.level ?? 0;
@@ -550,6 +568,7 @@ export default function BuildingViewer({
             onWalkScan={setWalkScan}
             onTourChange={setTouring}
             previewUrl={previewAvailability === "available" ? previewUrl : null}
+            hdUrl={hdUrl}
             quality={quality}
             effects={effects}
             sun={sun}

@@ -17,6 +17,11 @@ export const buildingConfig = {
   /** Light version shown first while the detailed model loads (only used with the default model URL). */
   previewModelUrl: process.env.NEXT_PUBLIC_BUILDING_PREVIEW_URL || "/models/building-preview.glb",
   /**
+   * Near-lossless version loaded in the background on desktops with enough performance
+   * (only used with the default model URL). Phones keep the standard model.
+   */
+  hdModelUrl: process.env.NEXT_PUBLIC_BUILDING_HD_URL || "/models/building-hd.glb",
+  /**
    * Orientation of the model relative to true north, used by the sunlight simulation.
    * 0 means the model's −Z axis points north. Set the real value and `calibrated: true` once known.
    */
