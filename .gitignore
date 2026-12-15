@@ -7,3 +7,6 @@ out
 *.tsbuildinfo
 next-env.d.ts
 public/draco
+.vercel
+.env*
+!.env.example
